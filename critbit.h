@@ -1,0 +1,40 @@
+#ifndef CRITBIT_H
+#define CRITBIT_H
+
+#include <stdint.h>
+
+/* Binary-key crit-bit tree.
+   Values are not owned: cb_free and cb_delete do not free them.
+   A key may contain any byte, including 0, and may be empty.
+   The empty key is a prefix of every key.
+
+   root is an implementation pointer. Leave it alone. */
+
+typedef struct cb {
+    void *root;
+} cb;
+
+typedef void (*cb_visit)(const uint8_t *key, uint32_t len, void *value, void *ctx);
+
+void cb_init(cb *t);
+void cb_free(cb *t);
+
+/* 0 inserted, -1 already present, bad argument, or out of memory.
+   On -1 the tree is unchanged. */
+int cb_insert(cb *t, const uint8_t *key, uint32_t len, void *value);
+
+/* NULL if missing. A stored NULL value cannot be told from a miss. */
+void *cb_find(const cb *t, const uint8_t *key, uint32_t len);
+
+/* 0 removed, -1 missing. *value_out receives the stored pointer when non-NULL. */
+int cb_delete(cb *t, const uint8_t *key, uint32_t len, void **value_out);
+
+/* Every stored key that starts with prefix. Order is not defined. */
+void cb_prefix(const cb *t, const uint8_t *prefix, uint32_t len, cb_visit visit, void *ctx);
+
+uint32_t cb_count(const cb *t);
+
+/* Live node allocations. Tests use this to see that delete frees. */
+uint32_t cb_live(void);
+
+#endif
