@@ -28,7 +28,9 @@ static _Atomic uint32_t live;
 
 uint32_t cb_live(void) { return atomic_load_explicit(&live, memory_order_relaxed); }
 
-void cb_init(cb *t) { t->root = NULL; }
+void cb_init(cb *t) {
+    if (t) t->root = NULL;
+}
 
 static int is_int(const void *p) { return ((uintptr_t)p & 1u) != 0; }
 
@@ -99,7 +101,7 @@ int cb_insert(cb *t, const uint8_t *key, uint32_t len, void *value) {
     uint16_t mask;
     int ndir;
 
-    if (len > (1u << 20)) return -1;
+    if (!t || len > (1u << 20)) return -1;
     if (len && !key) return -1;
 
     e = alloc_node(sizeof(ext) + len);
@@ -150,7 +152,7 @@ int cb_insert(cb *t, const uint8_t *key, uint32_t len, void *value) {
 
 void *cb_find(const cb *t, const uint8_t *key, uint32_t len) {
     void *p;
-    if (len && !key) return NULL;
+    if (!t || (len && !key)) return NULL;
     p = t->root;
     if (!p) return NULL;
     while (is_int(p)) {
@@ -169,7 +171,7 @@ int cb_delete(cb *t, const uint8_t *key, uint32_t len, void **value_out) {
     ext *e;
     void *sibling;
 
-    if (len && !key) return -1;
+    if (!t || (len && !key)) return -1;
     if (!t->root) return -1;
 
     if (!is_int(t->root)) {
@@ -227,8 +229,8 @@ static int has_prefix(const ext *e, const uint8_t *prefix, uint32_t len) {
 
 void cb_prefix(const cb *t, const uint8_t *prefix, uint32_t len, cb_visit visit, void *ctx) {
     stack s;
-    if (len && !prefix) return;
-    if (!t->root || !visit) return;
+    if (!t || (len && !prefix) || !visit) return;
+    if (!t->root) return;
     s.item = NULL;
     s.n = 0;
     s.cap = 0;
@@ -257,7 +259,7 @@ void cb_prefix(const cb *t, const uint8_t *prefix, uint32_t len, cb_visit visit,
 uint32_t cb_count(const cb *t) {
     stack s;
     uint32_t n = 0;
-    if (!t->root) return 0;
+    if (!t || !t->root) return 0;
     s.item = NULL;
     s.n = 0;
     s.cap = 0;
@@ -279,7 +281,9 @@ uint32_t cb_count(const cb *t) {
 }
 
 void cb_free(cb *t) {
-    void *root = t->root;
+    void *root;
+    if (!t) return;
+    root = t->root;
 
     /* Destructively rotate the tree until each internal node has an external
        left child. This is an allocation-free postorder traversal: freeing a
