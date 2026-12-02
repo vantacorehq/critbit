@@ -89,6 +89,14 @@ int main(void) {
     uint8_t chain[64];
     int i;
 
+    cb_init(NULL);
+    cb_free(NULL);
+    expect(cb_insert(NULL, (const uint8_t *)"x", 1, NULL) == -1, "null tree insert");
+    expect(cb_find(NULL, (const uint8_t *)"x", 1) == NULL, "null tree find");
+    expect(cb_delete(NULL, (const uint8_t *)"x", 1, NULL) == -1, "null tree delete");
+    expect(cb_count(NULL) == 0, "null tree count");
+    cb_prefix(NULL, NULL, 0, NULL, NULL);
+
     cb_init(&t);
     expect(cb_count(&t) == 0, "empty count");
     expect(cb_find(&t, (const uint8_t *)"a", 1) == NULL, "empty find");
