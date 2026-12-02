@@ -1,5 +1,6 @@
 #include "critbit.h"
 
+#include <stdatomic.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -23,9 +24,9 @@ typedef struct {
     uint8_t key[];
 } ext;
 
-static uint32_t live;
+static _Atomic uint32_t live;
 
-uint32_t cb_live(void) { return live; }
+uint32_t cb_live(void) { return atomic_load_explicit(&live, memory_order_relaxed); }
 
 void cb_init(cb *t) { t->root = NULL; }
 
@@ -51,14 +52,14 @@ static int keys_equal(const ext *e, const uint8_t *key, uint32_t len) {
 
 static void *alloc_node(size_t n) {
     void *p = malloc(n);
-    if (p) live++;
+    if (p) atomic_fetch_add_explicit(&live, 1, memory_order_relaxed);
     return p;
 }
 
 static void release(void *p) {
     if (!p) return;
     free(p);
-    live--;
+    atomic_fetch_sub_explicit(&live, 1, memory_order_relaxed);
 }
 
 /* 1 if the node tests a bit strictly after (byte, mask).
@@ -278,23 +279,27 @@ uint32_t cb_count(const cb *t) {
 }
 
 void cb_free(cb *t) {
-    stack s;
-    if (!t->root) return;
-    s.item = NULL;
-    s.n = 0;
-    s.cap = 0;
-    if (stack_push(&s, t->root) != 0) return;
-    while (s.n) {
-        void *p = s.item[--s.n];
-        if (is_int(p)) {
-            node *n = as_int(p);
-            if (stack_push(&s, n->child[0]) != 0) break;
-            if (stack_push(&s, n->child[1]) != 0) break;
-            release(n);
+    void *root = t->root;
+
+    /* Destructively rotate the tree until each internal node has an external
+       left child. This is an allocation-free postorder traversal: freeing a
+       tree must still work when the allocator is exhausted. */
+    while (root && is_int(root)) {
+        node *current = as_int(root);
+        void *left = current->child[0];
+
+        if (is_int(left)) {
+            node *left_node = as_int(left);
+            current->child[0] = left_node->child[1];
+            left_node->child[1] = root;
+            root = tag_int(left_node);
         } else {
-            release(p);
+            root = current->child[1];
+            release(left);
+            release(current);
         }
     }
-    free(s.item);
+
+    release(root);
     t->root = NULL;
 }
