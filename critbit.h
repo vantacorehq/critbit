@@ -17,6 +17,7 @@ typedef struct cb {
 typedef void (*cb_visit)(const uint8_t *key, uint32_t len, void *value, void *ctx);
 
 void cb_init(cb *t);
+/* Frees every node without allocating; safe to call on an empty tree. */
 void cb_free(cb *t);
 
 /* 0 inserted, -1 already present, bad argument, or out of memory.
@@ -34,7 +35,7 @@ void cb_prefix(const cb *t, const uint8_t *prefix, uint32_t len, cb_visit visit,
 
 uint32_t cb_count(const cb *t);
 
-/* Live node allocations. Tests use this to see that delete frees. */
+/* Process-wide live node count; atomic across independent trees. */
 uint32_t cb_live(void);
 
 #endif
