@@ -125,7 +125,7 @@ int main(void) {
     expect(get(&t, "abc") == 3, "abc");
     expect(get(&t, "abcd") == 0, "miss longer");
     expect((int)(uintptr_t)cb_find(&t, NULL, 0) == 7, "empty still");
-    expect(cb_count(&t) == 6, "count 6");
+    expect(count(&t) == 6, "count 6");
 
     memset(&b, 0, sizeof b);
     cb_prefix(&t, (const uint8_t *)"a", 1, collect, &b);
@@ -167,7 +167,7 @@ int main(void) {
     expect(!b.bad && b.n == 5, "prefix a after nul");
 
     cb_free(&t);
-    expect(cb_live() == 0 && cb_count(&t) == 0, "free after first");
+    expect(cb_live() == 0 && count(&t) == 0, "free after first");
 
     put(&t, "cat", 1);
     put(&t, "car", 2);
@@ -207,7 +207,7 @@ int main(void) {
     cb_prefix(&t, chain, 4, count_chain, NULL);
     expect(!chain_bad && chain_visits == 19, "chain prefix");
     cb_free(&t);
-    expect(cb_count(&t) == 0 && cb_live() == 0, "chain freed");
+    expect(count(&t) == 0 && cb_live() == 0, "chain freed");
 
     {
         uint8_t keys[1200][6];
@@ -278,7 +278,7 @@ int main(void) {
                     expect(v == NULL, "rand absent");
                 }
             }
-            expect(cb_count(&t) == expect_n, "rand count");
+            expect(count(&t) == expect_n, "rand count");
             if (have_pref) {
                 uint32_t seen = 0;
                 memset(marked, 0, sizeof marked);
