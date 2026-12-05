@@ -15,6 +15,12 @@ static void expect(int cond, const char *msg) {
     checks++;
 }
 
+static uint32_t count(const cb *tree) {
+    uint32_t result = 0;
+    expect(cb_count(tree, &result) == 0, "count succeeds");
+    return result;
+}
+
 static void put(cb *t, const char *s, int id) {
     int rc = cb_insert(t, (const uint8_t *)s, (uint32_t)strlen(s), (void *)(uintptr_t)id);
     if (rc != 0) {
@@ -94,11 +100,12 @@ int main(void) {
     expect(cb_insert(NULL, (const uint8_t *)"x", 1, NULL) == -1, "null tree insert");
     expect(cb_find(NULL, (const uint8_t *)"x", 1) == NULL, "null tree find");
     expect(cb_delete(NULL, (const uint8_t *)"x", 1, NULL) == -1, "null tree delete");
-    expect(cb_count(NULL) == 0, "null tree count");
-    cb_prefix(NULL, NULL, 0, NULL, NULL);
+    expect(cb_count(NULL, &(uint32_t){0}) == -1, "null tree count");
+    expect(cb_prefix(NULL, NULL, 0, NULL, NULL) == -1, "null prefix arguments");
 
     cb_init(&t);
-    expect(cb_count(&t) == 0, "empty count");
+    expect(count(&t) == 0, "empty count");
+    expect(cb_count(&t, NULL) == -1, "null count output");
     expect(cb_find(&t, (const uint8_t *)"a", 1) == NULL, "empty find");
     expect(cb_delete(&t, (const uint8_t *)"a", 1, NULL) == -1, "empty delete");
     expect(cb_insert(&t, NULL, 1, (void *)1) == -1, "null key");
