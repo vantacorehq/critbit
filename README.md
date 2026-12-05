@@ -20,7 +20,8 @@ void cb_free(cb *t);
 int cb_insert(cb *t, const uint8_t *key, uint32_t len, void *value); /* 0 or -1 */
 void *cb_find(const cb *t, const uint8_t *key, uint32_t len);
 int cb_delete(cb *t, const uint8_t *key, uint32_t len, void **value_out);
-void cb_prefix(const cb *t, const uint8_t *prefix, uint32_t len, cb_visit visit, void *ctx);
+int cb_prefix(const cb *t, const uint8_t *prefix, uint32_t len, cb_visit visit, void *ctx);
+int cb_count(const cb *t, uint32_t *count_out);
 ```
 
 `cb_insert` returns -1 if the key is already there, the key pointer is NULL with a non-zero length, the key is longer than 1 MiB, or allocation fails. On -1 the tree is unchanged.
