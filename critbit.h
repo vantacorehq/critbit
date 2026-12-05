@@ -31,9 +31,12 @@ void *cb_find(const cb *t, const uint8_t *key, uint32_t len);
 int cb_delete(cb *t, const uint8_t *key, uint32_t len, void **value_out);
 
 /* Every stored key that starts with prefix. Order is not defined. */
-void cb_prefix(const cb *t, const uint8_t *prefix, uint32_t len, cb_visit visit, void *ctx);
+/* 0 on complete traversal, -1 on invalid arguments or allocation failure.
+   A failure may occur after some callbacks have already run. */
+int cb_prefix(const cb *t, const uint8_t *prefix, uint32_t len, cb_visit visit, void *ctx);
 
-uint32_t cb_count(const cb *t);
+/* 0 on success, -1 on invalid arguments or allocation failure. */
+int cb_count(const cb *t, uint32_t *count_out);
 
 /* Process-wide live node count; atomic across independent trees. */
 uint32_t cb_live(void);
