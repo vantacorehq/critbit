@@ -227,14 +227,15 @@ static int has_prefix(const ext *e, const uint8_t *prefix, uint32_t len) {
     return len == 0 || memcmp(e->key, prefix, len) == 0;
 }
 
-void cb_prefix(const cb *t, const uint8_t *prefix, uint32_t len, cb_visit visit, void *ctx) {
+int cb_prefix(const cb *t, const uint8_t *prefix, uint32_t len, cb_visit visit, void *ctx) {
     stack s;
-    if (!t || (len && !prefix) || !visit) return;
-    if (!t->root) return;
+    int status = 0;
+    if (!t || (len && !prefix) || !visit) return -1;
+    if (!t->root) return 0;
     s.item = NULL;
     s.n = 0;
     s.cap = 0;
-    if (stack_push(&s, t->root) != 0) return;
+    if (stack_push(&s, t->root) != 0) return -1;
     while (s.n) {
         void *p = s.item[--s.n];
         if (!is_int(p)) {
@@ -246,24 +247,26 @@ void cb_prefix(const cb *t, const uint8_t *prefix, uint32_t len, cb_visit visit,
             node *n = as_int(p);
             if (n->byte < len) {
                 int d = (aug(prefix, len, n->byte) & n->mask) ? 1 : 0;
-                if (stack_push(&s, n->child[d]) != 0) break;
+                if (stack_push(&s, n->child[d]) != 0) { status = -1; break; }
             } else {
-                if (stack_push(&s, n->child[0]) != 0) break;
-                if (stack_push(&s, n->child[1]) != 0) break;
+                if (stack_push(&s, n->child[0]) != 0) { status = -1; break; }
+                if (stack_push(&s, n->child[1]) != 0) { status = -1; break; }
             }
         }
     }
     free(s.item);
+    return status;
 }
 
-uint32_t cb_count(const cb *t) {
+int cb_count(const cb *t, uint32_t *count_out) {
     stack s;
     uint32_t n = 0;
-    if (!t || !t->root) return 0;
+    if (!t || !count_out) return -1;
+    if (!t->root) { *count_out = 0; return 0; }
     s.item = NULL;
     s.n = 0;
     s.cap = 0;
-    if (stack_push(&s, t->root) != 0) return 0;
+    if (stack_push(&s, t->root) != 0) return -1;
     while (s.n) {
         void *p = s.item[--s.n];
         if (!is_int(p)) {
@@ -272,12 +275,15 @@ uint32_t cb_count(const cb *t) {
         }
         {
             node *nd = as_int(p);
-            if (stack_push(&s, nd->child[0]) != 0) break;
-            if (stack_push(&s, nd->child[1]) != 0) break;
+            if (stack_push(&s, nd->child[0]) != 0 || stack_push(&s, nd->child[1]) != 0) {
+                free(s.item);
+                return -1;
+            }
         }
     }
     free(s.item);
-    return n;
+    *count_out = n;
+    return 0;
 }
 
 void cb_free(cb *t) {
