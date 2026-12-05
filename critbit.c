@@ -214,6 +214,7 @@ static int stack_push(stack *s, void *p) {
     if (s->n == s->cap) {
         uint32_t cap;
         void **next;
+        size_t bytes;
 
         if (s->cap == 0) {
             cap = 16;
@@ -221,9 +222,10 @@ static int stack_push(stack *s, void *p) {
             if (s->cap > UINT32_MAX / 2) return -1;
             cap = s->cap * 2;
         }
-        if ((size_t)cap > SIZE_MAX / sizeof(void *)) return -1;
+        bytes = (size_t)cap * sizeof(void *);
+        if (bytes / sizeof(void *) != (size_t)cap) return -1;
 
-        next = realloc(s->item, (size_t)cap * sizeof(void *));
+        next = realloc(s->item, bytes);
         if (!next) return -1;
         s->item = next;
         s->cap = cap;
