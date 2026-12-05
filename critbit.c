@@ -212,8 +212,18 @@ typedef struct {
 
 static int stack_push(stack *s, void *p) {
     if (s->n == s->cap) {
-        uint32_t cap = s->cap ? s->cap * 2 : 16;
-        void **next = realloc(s->item, (size_t)cap * sizeof(void *));
+        uint32_t cap;
+        void **next;
+
+        if (s->cap == 0) {
+            cap = 16;
+        } else {
+            if (s->cap > UINT32_MAX / 2) return -1;
+            cap = s->cap * 2;
+        }
+        if ((size_t)cap > SIZE_MAX / sizeof(void *)) return -1;
+
+        next = realloc(s->item, (size_t)cap * sizeof(void *));
         if (!next) return -1;
         s->item = next;
         s->cap = cap;
