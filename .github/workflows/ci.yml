@@ -1,16 +1,43 @@
 name: C CI
+
 on:
   push:
     branches: [main, master]
   pull_request:
   workflow_dispatch:
+
 permissions:
   contents: read
+
+concurrency:
+  group: critbit-ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
+    name: Tests (${{ matrix.compiler }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler: [gcc, clang]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install compiler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang
+      - name: Build and run tests
+        env:
+          CC: ${{ matrix.compiler }}
+        run: make clean test
+
+  sanitizers:
+    name: AddressSanitizer and UBSan
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      - name: Build and run tests with warnings as errors
-        run: make test
+      - name: Build with runtime sanitizers
+        run: make clean test CC=gcc CFLAGS="-std=c11 -Wall -Wextra -Werror -O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined"
